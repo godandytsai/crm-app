@@ -23,7 +23,7 @@ export const DEFAULTS = {
   cbmOwn: 65,            // 自有品牌一櫃 CBM
   cbmJp: 70,             // 日貨一櫃 CBM
   warehouses: ['良品倉', '大雅倉'],
-  series: ['自有品牌成褲', '自有品牌嬰褲', '非經銷嬰褲'],
+  series: ['自有品牌成褲', '自有品牌嬰褲', '非經銷嬰褲', '寵物用品'],
   saleTypes: ['出貨', '出退', '索樣']
 }
 
@@ -41,8 +41,8 @@ const rocDate = s => {
 }
 
 // ── 分類：包寧安／小丸子／日貨尿布 ─────────────────────────
-export const GROUPS = ['包寧安', '小丸子', '日貨尿布']
-export const groupOf = series => series === '非經銷嬰褲' ? '日貨尿布' : series === '自有品牌成褲' ? '包寧安' : '小丸子'
+export const GROUPS = ['包寧安', '小丸子', '日貨尿布', '寵物']
+export const groupOf = series => series === '非經銷嬰褲' ? '日貨尿布' : series === '自有品牌成褲' ? '包寧安' : series === '寵物用品' ? '寵物' : '小丸子'
 
 // ── 解析 ERP 庫存表 SK041 ─────────────────────────────────
 export function parseInventory(rows, settings = DEFAULTS) {
