@@ -60,6 +60,7 @@ td input[type=number]{width:66px;text-align:right}
 td input.chg{background:var(--amber-l);border-color:#d9b36c}td input.car{background:#fff7e0;border-style:dashed;border-color:#d9b36c}
 a.pk{font-size:11px;color:var(--amber);display:block;cursor:pointer}
 .tag{display:inline-block;font-size:10px;border-radius:4px;padding:0 5px;margin-left:4px;background:var(--gray-l);color:var(--gray)}.tag.big{background:var(--red-l);color:var(--red)}.tag.near{background:var(--amber-l);color:var(--amber)}
+.hclr{padding:1px 6px;font-size:11px;margin-left:4px;vertical-align:middle;font-weight:400}
 td input.dq{width:76px;font-weight:600;border-color:#9bbbdc}td input.dq.has{background:#e3eef9;border-color:var(--blue)}
 .bdg{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:2px 7px}
 .b-now{background:var(--red-l);color:var(--red)}.b-soon{background:var(--amber-l);color:var(--amber)}.b-ok{background:var(--green-l);color:var(--green)}.b-disc{background:var(--gray-l);color:var(--gray)}
@@ -156,9 +157,9 @@ details.note h4{font-size:13px;color:var(--text);margin:12px 0 2px}details.note 
     <tr class="h"><th class="l">狀態</th><th class="l">品項</th>
       <th class="sepl" title="最近幾週平均每週出貨（箱）">週均</th>
       <th class="sepl" title="良品倉＋大雅倉。可直接改成實際盤點數">庫存</th><th title="打勾＝這個庫存數字確認過">已盤</th><th title="依「受訂量」設定計入的量">受訂</th>
-      <th class="sepl" title="ERP 已建採購單（拿到箱單、發票）">在途</th><th title="已跟工廠下單、ERP 還沒建採購單。會一直保留，直到你清掉">已下單</th>
+      <th class="sepl" title="ERP 已建採購單（拿到箱單、發票）">在途</th><th title="已跟工廠下單、ERP 還沒建採購單。會一直保留，直到你清掉">已下單 <button class="btn sm hclr" id="clr-ordered" title="ERP 建好採購單（變成在途）後，一鍵清掉">清除</button></th>
       <th class="sepl" title="(庫存 − 受訂 + 在途 + 已下單) ÷ 每天賣幾箱">可撐天數</th><th title="只算手上現貨（不含在途、已下單）哪一天賣完">現貨賣完日</th>
-      <th class="sepl mine" title="補到目標天數需要的箱數。點數字可帶入右邊">建議(箱)</th><th class="mine">本次訂購(箱)</th><th class="mine" title="加上這次訂購後可撐幾天">訂後可撐</th><th class="mine">CBM／櫃</th></tr>
+      <th class="sepl mine" title="補到目標天數需要的箱數。點數字可帶入右邊">建議(箱)</th><th class="mine">本次訂購(箱) <button class="btn sm hclr" id="clr-draft">清除</button></th><th class="mine" title="加上這次訂購後可撐幾天">訂後可撐</th><th class="mine">CBM／櫃</th></tr>
   </thead><tbody id="tb"></tbody></table></div>
 
   <div class="sec"><h2>標案／專案需求</h2>
@@ -538,7 +539,9 @@ function renderHowto(S) {
     <li>大單（例如酷澎、蝦皮、寶雅統倉一次叫很多）比平常多很多，週均反映不完全，所以扣掉比較保險。</li>
     <li><b>只扣大單</b>（建議）：單筆 ≥ ${S.bigBoxes} 箱自動扣；${S.nearBoxes}～${S.bigBoxes} 箱的「接近大單」，以及超過 ${S.orderDays} 天、但 ${S.staleDays} 天內的大筆舊單，會在受訂欄顯示「⚑ 待確認」，點開自己勾要不要扣。勾選會保留到你改掉為止。</li></ul>
   <h4>上傳新的庫存表時，哪些會保留</h4><ul>
-    <li><b>會保留</b>：品項設定（CBM、工廠、停產、不看、新品號接替）、計算設定、標案需求、<b>已下單</b>、<b>本次訂購</b>（還沒按確認的草稿）、訂單表（直到重新上傳）。</li>
+    <li><b>重新整理、關掉頁面都會保留</b>（登入時存在雲端，換電腦也看得到）：庫存盤點數、已盤勾選、已下單、本次訂購、訂單勾選、品項設定（CBM、工廠、停產、不看、新品號接替）、計算設定、標案需求、上傳過的庫存表和訂單表。</li>
+    <li><b>不會保留</b>：搜尋框、目前分頁、展開的品項。</li>
+    <li><b>上傳新庫存表時</b>：盤點數會問你要沿用盤差還是清掉；已盤勾選會重設；已下單、本次訂購不動。</li>
     <li><b>會更新</b>：庫存、在途；銷售每次開頁面自動重抓。</li>
     <li><b>已下單</b>會一直保留，直到你清掉。新庫存表的在途變多時，那一列會提醒你從已下單扣掉，避免算兩次。</li>
     <li><b>盤點數</b>：上傳時會問你沿用盤差，還是清掉改用新的 ERP 數字。</li></ul>`
@@ -579,6 +582,25 @@ $('f-commit').onclick = async () => {
   if (!ok) return
   for (const [c, q] of Object.entries(state.draft)) { state.ordered[c] = r1((state.ordered[c] || 0) + q); state.orderedAt[c] = today() }
   state.draft = {}; save(); recalc()
+}
+// 表頭一鍵清除：只清目前分頁（全部＝全部清）
+const codesInTab = () => result ? result.items.filter(inGroup).flatMap(r => [r.code, ...r.merged]) : []
+$('clr-ordered').onclick = async e => {
+  e.stopPropagation()
+  const codes = codesInTab().filter(c => state.ordered[c])
+  if (!codes.length) return flash(`${group === '全部' ? '' : group + ' 分頁'}沒有已下單的數字`)
+  const sum = codes.reduce((s, c) => s + state.ordered[c], 0)
+  if (!await ask(`清除${group === '全部' ? '全部' : '「' + group + '」'}的已下單？`, `共 <b>${codes.length}</b> 項、<b>${n0(sum)}</b> 箱。<br>請確認這些都已經在 ERP 建好採購單（會出現在「在途」），否則清掉後可撐天數會變少、可能重複叫貨。<br>這個動作無法復原。`, [{ label: '清除已下單', value: true, pri: true }, { label: '取消', value: false }])) return
+  for (const c of codes) { delete state.ordered[c]; delete state.orderedAt[c]; delete state.transitUp[c] }
+  save(); recalc()
+}
+$('clr-draft').onclick = async e => {
+  e.stopPropagation()
+  const codes = codesInTab().filter(c => state.draft[c])
+  if (!codes.length) return flash(`${group === '全部' ? '' : group + ' 分頁'}沒有本次訂購的數字`)
+  if (!await ask(`清除${group === '全部' ? '全部' : '「' + group + '」'}的本次訂購？`, `共 <b>${codes.length}</b> 項。只清掉這次打的數字，不影響已下單。`, [{ label: '清除本次訂購', value: true, pri: true }, { label: '取消', value: false }])) return
+  for (const c of codes) delete state.draft[c]
+  save(); recalc()
 }
 $('f-clear').onclick = async () => {
   if (await ask('清空本次訂購？', '只清掉這次打的數字，不影響已下單。', [{ label: '清空', value: true, pri: true }, { label: '取消', value: false }])) { state.draft = {}; save(); recalc() }
