@@ -1657,9 +1657,8 @@ window.mgrUploadSales = async (inp) => {
   // 這樣 min/max 才會等於你真正想刷新的範圍。
   const { minDate, maxDate } = getDateRange(rows)
   if (!minDate || !maxDate) { addLog('⚠ 無法判斷檔案日期範圍'); inp.value=''; return }
-  if (!confirm(`即將刪除並重建 ${minDate} ~ ${maxDate} 這段期間的銷售資料，共 ${rows.length} 筆。確定要繼續嗎？`)) {
-    addLog('已取消'); inp.value=''; return
-  }
+  // 不再跳確認框：直接刪除檔案涵蓋區間並重傳（區間與筆數寫進 log 留紀錄）
+  addLog(`刪除並重建 ${minDate} ~ ${maxDate}，共 ${rows.length} 筆`)
   addLog('上傳中...')
 
   try {
